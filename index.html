@@ -136,6 +136,8 @@
       const clean = String(title || "DİVA HABER")
         .replace(/[^\w\sÇçĞğİıÖöŞşÜü.,:!?-]/g, "")
         .slice(0, 44);
+    // %100 Çevrimdışı & Engel Tanımaz Dahili SVG Kapak Üretici (Metinsiz, temiz degrade)
+    function makeCardSvg(title, c1 = "#991b1b", c2 = "#111827") {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
         <defs>
           <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
@@ -144,11 +146,9 @@
           </linearGradient>
         </defs>
         <rect width="1200" height="675" fill="url(#g)"/>
-        <circle cx="1050" cy="120" r="190" fill="rgba(255,255,255,0.08)"/>
-        <circle cx="150" cy="580" r="240" fill="rgba(255,255,255,0.05)"/>
-        <rect x="60" y="52" width="12" height="36" rx="4" fill="#FFFFFF"/>
-        <text x="86" y="80" fill="rgba(255,255,255,0.9)" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="900" letter-spacing="4">DİVA HABER</text>
-        <text x="600" y="355" dominant-baseline="middle" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="40" font-weight="900">${clean}</text>
+        <circle cx="1030" cy="140" r="220" fill="rgba(255,255,255,0.09)"/>
+        <circle cx="190" cy="560" r="260" fill="rgba(255,255,255,0.06)"/>
+        <path d="M0 520 Q 320 430 640 520 T 1200 490 L 1200 675 L 0 675 Z" fill="rgba(0,0,0,0.18)"/>
       </svg>`;
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
@@ -688,3 +688,201 @@
         ? published.filter(a => a.title?.toLowerCase().includes(searchQuery.toLowerCase()))
         : published;
 
+      return (
+        <div className="min-h-screen flex flex-col">
+          {toast && (
+            <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-xl text-xs font-bold text-white ${toast.type === "error" ? "bg-red-600" : "bg-gray-950"}`}>
+              {toast.msg}
+            </div>
+          )}
+
+          <div className="bg-gray-950 text-gray-300 text-xs">
+            <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
+              <span className="font-medium text-white">{formatDateTR(new Date().toISOString(), false)}</span>
+              <button onClick={() => setViewMode("admin")} className="text-white font-bold px-3 py-1 rounded flex items-center gap-1.5" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>
+                <Icon name="shield" className="w-3.5 h-3.5" />
+                <span>Yönetim Paneli</span>
+              </button>
+            </div>
+          </div>
+
+          <header className="bg-white border-b border-gray-200 sticky top-0 z-30">
+            <div className="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
+              <button onClick={() => setRoute({ page: "home", param: null })} className="flex items-center gap-2.5 text-left">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-black text-xl" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>{settings.logoShort || "DH"}</div>
+                <div>
+                  <span className="text-xl sm:text-2xl font-black tracking-tight text-gray-950 block leading-none">{settings.logoText}</span>
+                  <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">{settings.description}</span>
+                </div>
+              </button>
+
+              <form onSubmit={(e) => { e.preventDefault(); setRoute({ page: "search", param: searchQuery }); }} className="hidden md:flex items-center w-full max-w-sm relative">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Haber ara..."
+                  className="w-full pl-4 pr-10 py-2 bg-gray-100 border border-gray-200 rounded-full text-xs focus:bg-white focus:border-red-600 focus:outline-none"
+                />
+                <button type="submit" className="absolute right-3 text-gray-500">
+                  <Icon name="search" className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
+
+            <nav className="bg-gray-50 border-t border-gray-200 overflow-x-auto no-scrollbar">
+              <div className="max-w-7xl mx-auto px-4 flex items-center gap-1 py-1.5 whitespace-nowrap">
+                <button onClick={() => setRoute({ page: "home", param: null })} className={`px-3 py-1.5 rounded-lg text-xs font-extrabold uppercase ${route.page === "home" ? "text-white" : "text-gray-800 hover:bg-gray-200"}`} style={route.page === "home" ? { backgroundColor: settings.primaryColor || "#dc2626" } : {}}>
+                  Ana Sayfa
+                </button>
+                {categories.map(cat => (
+                  <button
+                    key={cat.id}
+                    onClick={() => setRoute({ page: "category", param: cat.id })}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold uppercase ${route.page === "category" && route.param === cat.id ? "text-white" : "text-gray-800 hover:bg-gray-200"}`}
+                    style={route.page === "category" && route.param === cat.id ? { backgroundColor: settings.primaryColor || "#dc2626" } : {}}
+                  >
+                    {cat.name}
+                  </button>
+                ))}
+              </div>
+            </nav>
+
+            {breakingNews.length > 0 && (
+              <div className="text-white" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>
+                <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-xs font-bold">
+                  <span className="bg-gray-950 text-white text-[10px] font-black uppercase px-2 py-0.5 rounded shrink-0">SON DAKİKA</span>
+                  {breakingNews.map(b => (
+                    <button key={b.id} onClick={() => b.linkArticleId && openArticle(b.linkArticleId)} className="hover:underline shrink-0">
+                      • {b.text}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </header>
+
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+            {route.page === "article" && activeArticle ? (
+              <article className="max-w-3xl mx-auto space-y-5">
+                <button onClick={() => setRoute({ page: "home", param: null })} className="text-xs font-bold text-red-600 hover:underline">← Ana Sayfaya Dön</button>
+                <h1 className="text-2xl sm:text-4xl font-black text-gray-950 leading-tight">{activeArticle.title}</h1>
+                <p className="text-base text-gray-600">{activeArticle.summary}</p>
+                <SafeImage src={activeArticle.imageUrl} alt={activeArticle.title} className="w-full max-h-[460px] object-cover rounded-2xl border" />
+                <div className="prose max-w-none text-gray-800 leading-relaxed space-y-4 text-base" dangerouslySetInnerHTML={{ __html: activeArticle.content }} />
+              </article>
+            ) : route.page === "home" ? (
+              <div className="space-y-8">
+                {activeHeadline && (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <div className="lg:col-span-8 relative rounded-2xl overflow-hidden bg-gray-950 shadow-lg cursor-pointer group" onClick={() => openArticle(activeHeadline.id)}>
+                      <div className="relative aspect-[16/10] sm:aspect-[16/9]">
+                        <SafeImage src={activeHeadline.imageUrl} alt={activeHeadline.title} className="w-full h-full object-cover opacity-95 group-hover:scale-105 transition duration-700" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+                        <span className="absolute top-4 left-4 bg-red-600 text-white text-xs font-black uppercase px-3 py-1 rounded">{getCatName(activeHeadline.categoryId)}</span>
+                        <div className="absolute bottom-0 inset-x-0 p-5 sm:p-8 text-white">
+                          <h1 className="text-xl sm:text-3xl font-black leading-tight">{activeHeadline.title}</h1>
+                          <p className="text-gray-200 text-xs sm:text-sm mt-2 line-clamp-2">{activeHeadline.summary}</p>
+                        </div>
+                      </div>
+                      <div className="bg-gray-950 px-4 py-2.5 flex items-center gap-1.5 border-t border-gray-800" onClick={(e) => e.stopPropagation()}>
+                        {headlines.map((h, i) => (
+                          <button
+                            key={h.id}
+                            onMouseEnter={() => setHeadlineIdx(i)}
+                            onClick={() => openArticle(h.id)}
+                            className={`w-8 h-8 rounded-lg text-xs font-black ${i === headlineIdx ? "bg-red-600 text-white" : "bg-gray-800 text-gray-300"}`}
+                          >
+                            {i + 1}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-4 space-y-3">
+                      <div className="text-xs font-black uppercase border-b-2 border-red-600 pb-1.5">ÖNE ÇIKANLAR</div>
+                      {published.slice(0, 4).map(a => (
+                        <div key={a.id} onClick={() => openArticle(a.id)} className="flex gap-3 p-2.5 rounded-xl border hover:border-red-300 cursor-pointer group">
+                          <SafeImage src={a.imageUrl} alt={a.title} className="w-24 h-20 rounded-lg object-cover shrink-0" />
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-extrabold text-red-600 uppercase">{getCatName(a.categoryId)}</span>
+                            <h3 className="text-xs font-bold line-clamp-2 group-hover:text-red-600 mt-0.5">{a.title}</h3>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <section className="space-y-4">
+                  <h2 className="text-lg font-black uppercase border-b-2 border-gray-900 pb-2">EN SON HABERLER</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {published.map(a => (
+                      <article key={a.id} onClick={() => openArticle(a.id)} className="border rounded-2xl overflow-hidden hover:shadow-md transition cursor-pointer group flex flex-col">
+                        <SafeImage src={a.imageUrl} alt={a.title} className="w-full h-44 object-cover" />
+                        <div className="p-4 flex-1 flex flex-col justify-between">
+                          <div>
+                            <span className="text-[10px] font-extrabold text-red-600 uppercase">{getCatName(a.categoryId)}</span>
+                            <h3 className="font-extrabold text-sm text-gray-900 mt-1 line-clamp-2">{a.title}</h3>
+                            <p className="text-xs text-gray-500 mt-1.5 line-clamp-2">{a.summary}</p>
+                          </div>
+                          <div className="text-[11px] text-gray-400 mt-3 pt-2 border-t flex justify-between">
+                            <span>{formatDateTR(a.createdAt)}</span>
+                            <span>{(a.views || 0).toLocaleString("tr-TR")} okunma</span>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                <div className="flex items-center justify-between border-b-2 border-red-600 pb-2">
+                  <h2 className="text-xl font-black uppercase">
+                    {route.page === "category" ? getCatName(route.param) : `"${searchQuery}" Arama Sonuçları`}
+                  </h2>
+                  <button onClick={() => setRoute({ page: "home", param: null })} className="text-xs font-bold text-gray-500">← Ana Sayfa</button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {filteredList.map(a => (
+                    <article key={a.id} onClick={() => openArticle(a.id)} className="border rounded-2xl overflow-hidden hover:shadow-md transition cursor-pointer">
+                      <SafeImage src={a.imageUrl} alt={a.title} className="w-full h-44 object-cover" />
+                      <div className="p-4">
+                        <h3 className="font-bold text-sm line-clamp-2">{a.title}</h3>
+                        <p className="text-xs text-gray-500 mt-1.5 line-clamp-2">{a.summary}</p>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+          </main>
+
+          <footer className="bg-gray-950 text-gray-400 text-xs py-8 mt-10 border-t border-gray-800">
+            <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-black" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>{settings.logoShort || "DH"}</div>
+                <span className="font-black text-white text-sm">{settings.logoText}</span>
+              </div>
+              <div className="text-center sm:text-right space-y-1">
+                <p>{settings.contactEmail} • {settings.phone}</p>
+                <p className="text-gray-500">{settings.address}</p>
+                <p>© {new Date().getFullYear()} {settings.logoText} — Tüm Hakları Saklıdır.</p>
+              </div>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    document.getElementById("root").dataset.mounted = "1";
+    root.render(
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    );
+  </script>
+</body>
+</html>
