@@ -1,37 +1,190 @@
-</script>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DİVA HABER — Türkiye’nin Güvenilir Dijital Haber Portalı</title>
+  <meta name="description" content="DİVA HABER ile son dakika haberleri, ekonomi, gündem, spor, teknoloji ve canlı yayın gelişmelerini anlık takip edin." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23dc2626'/%3E%3Ctext x='32' y='42' text-anchor='middle' fill='%23fff' font-family='Arial,sans-serif' font-size='28' font-weight='900'%3EDH%3C/text%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- React 18 & Babel Standalone -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
+</head>
+<body class="bg-white text-gray-900 antialiased selection:bg-red-600 selection:text-white">
+  <div id="root"></div>
+  <script>
+    window.addEventListener("error", function (e) {
+      var root = document.getElementById("root");
+      if (root && !root.dataset.mounted) {
+        root.innerHTML =
+          '<div style="font-family:Inter,Arial,sans-serif;max-width:640px;margin:48px auto;padding:24px;border:1px solid #fecaca;background:#fef2f2;border-radius:16px;color:#7f1d1d">' +
+          '<h2 style="margin:0 0 8px;font-size:18px;font-weight:800">Sayfa Yüklenemedi</h2>' +
+          '<p style="margin:0 0 12px;font-size:13px">' + (e.message || "Kaynak engellenmiş veya dosya eksik olabilir.") + '</p>' +
+          '<button onclick="location.reload()" style="padding:8px 14px;background:#dc2626;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer">Yeniden Dene</button>' +
+          '</div>';
+      }
+    });
+  </script>
+
+  <!-- Firebase Modular SDK (ES Module -> window.FB olarak dışa aktarılır) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc,
+      onSnapshot, writeBatch, increment
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCh7MrTszZXSKGE3kSbRFc26nyX5gbIXLc",
+      authDomain: "diva-haber.firebaseapp.com",
+      projectId: "diva-haber",
+      storageBucket: "diva-haber.firebasestorage.app",
+      messagingSenderId: "392908024739",
+      appId: "1:392908024739:web:f7e8ad7e53f9a8fc0cc816",
+      measurementId: "G-L91D7BRCSH"
+    };
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      window.FB = {
+        app, auth, db,
+        signInAnonymously, onAuthStateChanged,
+        collection, doc, addDoc, setDoc, updateDoc, deleteDoc,
+        onSnapshot, writeBatch, increment
+      };
+      window.dispatchEvent(new Event("firebase-ready"));
+    } catch (err) {
+      console.error("Firebase yüklenemedi, yerel modda çalışacak:", err);
+    }
+  </script>
 
   <!-- React Uygulaması -->
   <script type="text/babel">
-    const { useState, useEffect, useMemo, useRef } = React;
+    const { useState, useEffect, useMemo } = React;
 
-    // İkon bileşeni (Lucide CDN uyumlu)
-    const Icon = ({ name, className = "w-4 h-4" }) => {
-      const ref = useRef(null);
-      useEffect(() => {
-        if (window.lucide && ref.current) {
-          ref.current.innerHTML = '';
-          const i = document.createElement('i');
-          i.setAttribute('data-lucide', name);
-          i.setAttribute('class', className);
-          ref.current.appendChild(i);
-          window.lucide.createIcons({ nodes: [ref.current] });
+    // Hata Yakalayıcı (Beyaz ekranı önler)
+    class ErrorBoundary extends React.Component {
+      constructor(props) {
+        super(props);
+        this.state = { hasError: false, message: "" };
+      }
+      static getDerivedStateFromError(error) {
+        return { hasError: true, message: error?.message || "Beklenmeyen bir hata oluştu." };
+      }
+      render() {
+        if (this.state.hasError) {
+          return (
+            <div className="min-h-screen bg-gray-950 text-white flex items-center justify-center p-6">
+              <div className="max-w-md w-full bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-3">
+                <h1 className="text-lg font-black text-red-500">Uygulama Hatası</h1>
+                <p className="text-xs text-gray-300">{this.state.message}</p>
+                <button
+                  onClick={() => window.location.reload()}
+                  className="px-4 py-2 bg-red-600 rounded-xl text-xs font-bold"
+                >
+                  Sayfayı Yenile
+                </button>
+              </div>
+            </div>
+          );
         }
-      }, [name, className]);
-      return <span ref={ref} className="inline-flex items-center justify-center shrink-0" />;
-    };
+        return this.props.children;
+      }
+    }
 
-    const FALLBACK_IMG = "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80";
+    function Icon({ name, className = "w-4 h-4" }) {
+      if (name === "shield") {
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        );
+      }
+      if (name === "search") {
+        return (
+          <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+        );
+      }
+      return null;
+    }
+
+    // %100 Çevrimdışı & Engel Tanımaz Dahili SVG Kapak Üretici
+    function makeCardSvg(title, c1 = "#991b1b", c2 = "#111827") {
+      const clean = String(title || "DİVA HABER")
+        .replace(/[^\w\sÇçĞğİıÖöŞşÜü.,:!?-]/g, "")
+        .slice(0, 44);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </linearGradient>
+        </defs>
+        <rect width="1200" height="675" fill="url(#g)"/>
+        <circle cx="1050" cy="120" r="190" fill="rgba(255,255,255,0.08)"/>
+        <circle cx="150" cy="580" r="240" fill="rgba(255,255,255,0.05)"/>
+        <rect x="60" y="52" width="12" height="36" rx="4" fill="#FFFFFF"/>
+        <text x="86" y="80" fill="rgba(255,255,255,0.9)" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="900" letter-spacing="4">DİVA HABER</text>
+        <text x="600" y="355" dominant-baseline="middle" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="40" font-weight="900">${clean}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    const PALETTES = [
+      ["#991b1b", "#111827"],
+      ["#1e3a8a", "#0f172a"],
+      ["#065f46", "#064e3b"],
+      ["#374151", "#111827"],
+      ["#7c2d12", "#1c1917"]
+    ];
 
     function SafeImage({ src, alt, className }) {
-      const [imgSrc, setImgSrc] = useState(src || FALLBACK_IMG);
-      useEffect(() => setImgSrc(src || FALLBACK_IMG), [src]);
+      const safeAlt = String(alt || "DİVA HABER");
+      const palette = PALETTES[safeAlt.length % PALETTES.length];
+      const fallback = makeCardSvg(safeAlt, palette[0], palette[1]);
+      const rawSrc = String(src || "").trim();
+      const blocked =
+        !rawSrc ||
+        rawSrc.includes("unsplash.com") ||
+        rawSrc.includes("placehold.co") ||
+        rawSrc.includes("pexels.com");
+
+      const finalSrc = blocked ? fallback : rawSrc;
+
       return (
         <img
-          src={imgSrc}
-          alt={alt || "DİVA HABER"}
+          src={finalSrc}
+          alt={safeAlt}
           className={className}
           loading="lazy"
-          onError={() => { if (imgSrc !== FALLBACK_IMG) setImgSrc(FALLBACK_IMG); }}
+          onError={(e) => {
+            if (e.currentTarget.src !== fallback) {
+              e.currentTarget.src = fallback;
+            }
+          }}
         />
       );
     }
@@ -58,7 +211,6 @@
     const getColRef = (name) => window.FB.collection(window.FB.db, "artifacts", appId, "public", "data", name);
     const getDocRef = (name, id) => window.FB.doc(window.FB.db, "artifacts", appId, "public", "data", name, id);
 
-    // Başlangıç Verileri
     const SEED_CATEGORIES = [
       { id: "cat-gundem", name: "Gündem", slug: "gundem", order: 1, active: true },
       { id: "cat-ekonomi", name: "Ekonomi", slug: "ekonomi", order: 2, active: true },
@@ -76,13 +228,12 @@
         title: "Ekonomi Zirvesi 2026: Merkez Bankası ve Finans Dünyasından Kritik Açıklamalar",
         slug: "ekonomi-zirvesi-2026-kritik-aciklamalar",
         summary: "İstanbul Finans Merkezi’nde düzenlenen zirvede enflasyonla mücadele, yeşil dönüşüm yatırımları ve dijital bankacılık yol haritası anbean takip ediliyor.",
-        content: "<p>İstanbul’da başlayan <strong>Uluslararası Ekonomi ve Finans Zirvesi</strong>, yerli ve yabancı yatırımcıların yoğun katılımıyla devam ediyor.</p><p>Zirvenin açılış oturumunda konuşan ekonomi yetkilileri, yüksek katma değerli teknoloji üretimine ayrılan fonların artırılacağını vurguladı.</p>",
+        content: "<p>İstanbul’da başlayan <strong>Uluslararası Ekonomi ve Finans Zirvesi</strong>, yerli ve yabancı yatırımcıların yoğun katılımıyla devam ediyor.</p>",
         categoryId: "cat-ekonomi",
-        imageUrl: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80",
+        imageUrl: "",
         status: "published",
         isHeadline: true,
         headlineOrder: 1,
-        isLiveBlog: true,
         views: 18420,
         createdAt: new Date(Date.now() - 2 * 3600000).toISOString()
       },
@@ -91,13 +242,12 @@
         title: "Yerli Yapay Zeka Dil Modeli ve Süper Bilgisayar Altyapısı Tanıtıldı",
         slug: "yerli-yapay-zeka-dil-modeli-tanitildi",
         summary: "Türkçe doğal dil işleme kabiliyeti yüksek yeni nesil yapay zeka altyapısı, kamu ve özel sektörün kullanımına açılıyor.",
-        content: "<p>Teknoloji geliştirme merkezlerinde Türk mühendisler tarafından eğitilen yeni nesil dil modeli, sağlık, hukuk ve eğitim alanlarında yüksek doğruluk oranıyla dikkat çekiyor.</p>",
+        content: "<p>Teknoloji geliştirme merkezlerinde Türk mühendisler tarafından eğitilen yeni nesil dil modeli kullanıma açılıyor.</p>",
         categoryId: "cat-teknoloji",
-        imageUrl: "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=1200&q=80",
+        imageUrl: "",
         status: "published",
         isHeadline: true,
         headlineOrder: 2,
-        isLiveBlog: false,
         views: 14250,
         createdAt: new Date(Date.now() - 5 * 3600000).toISOString()
       },
@@ -106,13 +256,12 @@
         title: "Avrupa Kupalarında Kritik Hafta: Temsilcilerimizin Muhtemel 11’leri Belli Oldu",
         slug: "avrupa-kupalarinda-kritik-hafta",
         summary: "Çeyrek final yolunda sahaya çıkacak temsilcilerimizde teknik heyetlerin taktik planları ve son antrenman notları netleşti.",
-        content: "<p>Avrupa sahnesinde ülkemizi temsil eden kulüplerimiz, kritik rövanş karşılaşmaları öncesinde son taktik çalışmalarını tamamladı.</p>",
+        content: "<p>Avrupa sahnesinde ülkemizi temsil eden kulüplerimiz kritik maçlara hazırlanıyor.</p>",
         categoryId: "cat-spor",
-        imageUrl: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80",
+        imageUrl: "",
         status: "published",
         isHeadline: true,
         headlineOrder: 3,
-        isLiveBlog: false,
         views: 11890,
         createdAt: new Date(Date.now() - 8 * 3600000).toISOString()
       },
@@ -121,13 +270,12 @@
         title: "Büyükşehirlerde Ulaşım ve Akıllı Şehir Yatırımları Hız Kazanıyor",
         slug: "buyuksehirlerde-ulasim-yatirimlari",
         summary: "Yeni raylı sistem hatları, elektrikli otobüs filoları ve yapay zeka destekli trafik yönetim merkezleri devreye alınıyor.",
-        content: "<p>Türkiye genelinde büyükşehir belediyeleri tarafından yürütülen akıllı ulaşım projeleri kapsamında toplu taşıma kapasitesi artırılıyor.</p>",
+        content: "<p>Türkiye genelinde büyükşehir belediyeleri tarafından yürütülen akıllı ulaşım projeleri genişliyor.</p>",
         categoryId: "cat-gundem",
-        imageUrl: "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1200&q=80",
+        imageUrl: "",
         status: "published",
         isHeadline: true,
         headlineOrder: 4,
-        isLiveBlog: false,
         views: 15340,
         createdAt: new Date(Date.now() - 4 * 3600000).toISOString()
       }
@@ -153,7 +301,6 @@
     function App() {
       const [fbReady, setFbReady] = useState(!!window.FB);
       const [fbUser, setFbUser] = useState(null);
-      const [loading, setLoading] = useState(true);
 
       const [articles, setArticles] = useState(SEED_ARTICLES);
       const [categories, setCategories] = useState(SEED_CATEGORIES);
@@ -168,7 +315,7 @@
 
       // CMS State
       const [adminAuthed, setAdminAuthed] = useState(false);
-      const [adminTab, setAdminTab] = useState("articles"); // articles | categories | breaking | settings
+      const [adminTab, setAdminTab] = useState("articles");
       const [loginPass, setLoginPass] = useState("");
       const [editingId, setEditingId] = useState(null);
       const [newTitle, setNewTitle] = useState("");
@@ -192,7 +339,6 @@
         setTimeout(() => setToast(null), 3500);
       };
 
-      // Firebase Hazır Olma Kontrolü
       useEffect(() => {
         if (window.FB) { setFbReady(true); return; }
         const onReady = () => setFbReady(true);
@@ -200,17 +346,13 @@
         return () => window.removeEventListener("firebase-ready", onReady);
       }, []);
 
-      // Anonim Giriş
       useEffect(() => {
-        if (!fbReady) return;
-        window.FB.signInAnonymously(window.FB.auth).catch(() => setLoading(false));
-        const unsub = window.FB.onAuthStateChanged(window.FB.auth, (u) => {
-          setFbUser(u);
-        });
+        if (!fbReady || !window.FB) return;
+        window.FB.signInAnonymously(window.FB.auth).catch(() => {});
+        const unsub = window.FB.onAuthStateChanged(window.FB.auth, (u) => setFbUser(u));
         return () => unsub();
       }, [fbReady]);
 
-      // Firestore Gerçek Zamanlı Dinleme & Otomatik İlk Veri Yükleme
       useEffect(() => {
         if (!fbUser || !window.FB) return;
         let seeded = false;
@@ -230,14 +372,12 @@
 
         const unsubArt = window.FB.onSnapshot(getColRef("articles"), (snap) => {
           const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          if (list.length === 0) {
-            seedIfEmpty();
-          } else {
+          if (list.length === 0) seedIfEmpty();
+          else {
             list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
             setArticles(list);
           }
-          setLoading(false);
-        }, () => setLoading(false));
+        }, () => {});
 
         const unsubCat = window.FB.onSnapshot(getColRef("categories"), (snap) => {
           const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -296,7 +436,7 @@
           summary: newSummary.trim() || newTitle.trim(),
           content: `<p>${(newContent.trim() || newSummary.trim() || newTitle.trim()).replace(/\n/g, "</p><p>")}</p>`,
           categoryId: newCat,
-          imageUrl: newImg.trim() || FALLBACK_IMG,
+          imageUrl: newImg.trim() || "",
           status: "published",
           isHeadline: newIsHeadline,
           headlineOrder: 1
@@ -304,14 +444,14 @@
         try {
           if (editingId) {
             await window.FB.updateDoc(getDocRef("articles", editingId), payload);
-            notify("Haber başarıyla güncellendi!");
+            notify("Haber güncellendi!");
           } else {
             await window.FB.addDoc(getColRef("articles"), {
               ...payload,
               views: 1,
               createdAt: new Date().toISOString()
             });
-            notify("Haber başarıyla yayınlandı ve veritabanına kaydedildi!");
+            notify("Haber yayınlandı!");
           }
           setEditingId(null);
           setNewTitle(""); setNewSummary(""); setNewContent(""); setNewImg("");
@@ -329,14 +469,10 @@
         setNewImg(a.imageUrl || "");
         setNewIsHeadline(!!a.isHeadline);
         setAdminTab("articles");
-        window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
       const handleDeleteArticle = async (id) => {
-        try {
-          await window.FB.deleteDoc(getDocRef("articles", id));
-          notify("Haber silindi.");
-        } catch { notify("Silinemedi.", "error"); }
+        try { await window.FB.deleteDoc(getDocRef("articles", id)); notify("Haber silindi."); } catch {}
       };
 
       const handleAddCategory = async (e) => {
@@ -350,15 +486,12 @@
             active: true
           });
           setNewCatName("");
-          notify("Yeni kategori eklendi!");
-        } catch { notify("Kategori eklenemedi.", "error"); }
+          notify("Kategori eklendi!");
+        } catch {}
       };
 
       const handleDeleteCategory = async (id) => {
-        try {
-          await window.FB.deleteDoc(getDocRef("categories", id));
-          notify("Kategori silindi.");
-        } catch { notify("Kategori silinemedi.", "error"); }
+        try { await window.FB.deleteDoc(getDocRef("categories", id)); notify("Kategori silindi."); } catch {}
       };
 
       const handleAddBreaking = async (e) => {
@@ -371,15 +504,12 @@
             active: true
           });
           setNewBreakingText("");
-          notify("Son dakika duyurusu eklendi!");
-        } catch { notify("Eklenemedi.", "error"); }
+          notify("Son dakika eklendi!");
+        } catch {}
       };
 
       const handleDeleteBreaking = async (id) => {
-        try {
-          await window.FB.deleteDoc(getDocRef("breaking_news", id));
-          notify("Son dakika duyurusu silindi.");
-        } catch { notify("Silinemedi.", "error"); }
+        try { await window.FB.deleteDoc(getDocRef("breaking_news", id)); notify("Silindi."); } catch {}
       };
 
       const handleSaveSettings = async (e) => {
@@ -396,11 +526,10 @@
             phone: phoneInput.trim(),
             address: addressInput.trim()
           });
-          notify("Tüm site ve kurumsal ayarlar canlıya yansıtıldı!");
-        } catch { notify("Ayarlar kaydedilemedi.", "error"); }
+          notify("Ayarlar kaydedildi!");
+        } catch {}
       };
 
-      // YÖNETİM PANELİ (CMS) GÖRÜNÜMÜ
       if (viewMode === "admin") {
         if (!adminAuthed) {
           return (
@@ -416,14 +545,9 @@
                   </div>
                   <button onClick={() => setViewMode("portal")} className="text-xs font-bold text-gray-500 hover:text-gray-900">← Siteye Dön</button>
                 </div>
-                <form onSubmit={(e) => { e.preventDefault(); setAdminAuthed(true); notify("Yönetim paneline giriş yapıldı."); }} className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1">Yönetici Şifresi (Demo için direkt giriş yapabilirsiniz)</label>
-                    <input type="password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} placeholder="Şifre..." className="w-full px-4 py-2.5 border rounded-xl text-sm" />
-                  </div>
-                  <button type="submit" className="w-full py-3 text-white font-extrabold text-sm rounded-xl transition hover:opacity-90" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>
-                    Giriş Yap
-                  </button>
+                <form onSubmit={(e) => { e.preventDefault(); setAdminAuthed(true); notify("Giriş yapıldı."); }} className="space-y-3">
+                  <input type="password" value={loginPass} onChange={(e) => setLoginPass(e.target.value)} placeholder="Şifre (demo için boş bırakabilirsiniz)" className="w-full px-4 py-2.5 border rounded-xl text-sm" />
+                  <button type="submit" className="w-full py-3 text-white font-extrabold text-sm rounded-xl" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>Giriş Yap</button>
                 </form>
               </div>
             </div>
@@ -438,28 +562,23 @@
                 <span className="font-black text-sm sm:text-base">{settings.logoText} — YÖNETİM PANELİ</span>
               </div>
               <div className="flex items-center gap-2">
-                <button onClick={() => setViewMode("portal")} className="px-3.5 py-2 bg-gray-800 hover:bg-gray-700 rounded-xl text-xs font-bold">
-                  Canlı Siteyi Gör
-                </button>
-                <button onClick={() => setAdminAuthed(false)} className="px-3.5 py-2 rounded-xl text-xs font-bold text-white" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>
-                  Çıkış
-                </button>
+                <button onClick={() => setViewMode("portal")} className="px-3.5 py-2 bg-gray-800 rounded-xl text-xs font-bold">Canlı Siteyi Gör</button>
+                <button onClick={() => setAdminAuthed(false)} className="px-3.5 py-2 rounded-xl text-xs font-bold text-white" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>Çıkış</button>
               </div>
             </header>
 
             <main className="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
-              {/* Sekme Menüsü */}
               <div className="flex flex-wrap gap-2 bg-white p-2 rounded-2xl border">
                 {[
-                  { id: "articles", label: "📰 Haber Yönetimi" },
-                  { id: "categories", label: "📁 Kategori Yönetimi" },
-                  { id: "breaking", label: "🚨 Son Dakika Bandı" },
-                  { id: "settings", label: "🎨 Site & Marka Ayarları" }
+                  { id: "articles", label: "Haber Yönetimi" },
+                  { id: "categories", label: "Kategoriler" },
+                  { id: "breaking", label: "Son Dakika" },
+                  { id: "settings", label: "Site Ayarları" }
                 ].map(tab => (
                   <button
                     key={tab.id}
                     onClick={() => setAdminTab(tab.id)}
-                    className={`px-4 py-2 rounded-xl text-xs font-black transition ${adminTab === tab.id ? "text-white" : "text-gray-700 hover:bg-gray-100"}`}
+                    className={`px-4 py-2 rounded-xl text-xs font-black ${adminTab === tab.id ? "text-white" : "text-gray-700 hover:bg-gray-100"}`}
                     style={adminTab === tab.id ? { backgroundColor: settings.primaryColor || "#dc2626" } : {}}
                   >
                     {tab.label}
@@ -467,51 +586,37 @@
                 ))}
               </div>
 
-              {/* Sekme 1: Haber Yönetimi */}
               {adminTab === "articles" && (
                 <div className="space-y-6">
-                  <div className="bg-white rounded-2xl border p-6 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-base font-black uppercase">{editingId ? "Haberi Düzenle" : "Yeni Haber Yayınla"}</h2>
-                      {editingId && (
-                        <button onClick={() => { setEditingId(null); setNewTitle(""); setNewSummary(""); setNewContent(""); setNewImg(""); }} className="text-xs font-bold text-gray-500 hover:text-gray-900">
-                          İptal Et
-                        </button>
-                      )}
+                  <form onSubmit={handlePublishArticle} className="bg-white rounded-2xl border p-6 space-y-3 text-xs">
+                    <h2 className="text-base font-black uppercase">{editingId ? "Haberi Düzenle" : "Yeni Haber Yayınla"}</h2>
+                    <input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Haber Başlığı *" className="w-full px-3.5 py-2.5 border rounded-xl font-bold" required />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <select value={newCat} onChange={(e) => setNewCat(e.target.value)} className="px-3.5 py-2.5 border rounded-xl font-bold">
+                        {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </select>
+                      <input type="url" value={newImg} onChange={(e) => setNewImg(e.target.value)} placeholder="Görsel URL (isteğe bağlı)" className="px-3.5 py-2.5 border rounded-xl" />
                     </div>
-                    <form onSubmit={handlePublishArticle} className="space-y-3 text-xs">
-                      <input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Haber Başlığı *" className="w-full px-3.5 py-2.5 border rounded-xl font-bold" required />
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <select value={newCat} onChange={(e) => setNewCat(e.target.value)} className="px-3.5 py-2.5 border rounded-xl font-bold">
-                          {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                        </select>
-                        <input type="url" value={newImg} onChange={(e) => setNewImg(e.target.value)} placeholder="Görsel URL (İsteğe bağlı)" className="px-3.5 py-2.5 border rounded-xl" />
-                      </div>
-                      <textarea rows={2} value={newSummary} onChange={(e) => setNewSummary(e.target.value)} placeholder="Kısa Spot / Özet..." className="w-full px-3.5 py-2.5 border rounded-xl" />
-                      <textarea rows={5} value={newContent} onChange={(e) => setNewContent(e.target.value)} placeholder="Haber metni..." className="w-full px-3.5 py-2.5 border rounded-xl" />
-                      <label className="flex items-center gap-2 font-bold cursor-pointer">
-                        <input type="checkbox" checked={newIsHeadline} onChange={(e) => setNewIsHeadline(e.target.checked)} />
-                        Manşette Göster
-                      </label>
-                      <button type="submit" className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl">
-                        {editingId ? "Değişiklikleri Kaydet" : "Haberi Hemen Yayınla"}
-                      </button>
-                    </form>
-                  </div>
+                    <textarea rows={2} value={newSummary} onChange={(e) => setNewSummary(e.target.value)} placeholder="Kısa Özet..." className="w-full px-3.5 py-2.5 border rounded-xl" />
+                    <textarea rows={4} value={newContent} onChange={(e) => setNewContent(e.target.value)} placeholder="Haber metni..." className="w-full px-3.5 py-2.5 border rounded-xl" />
+                    <label className="flex items-center gap-2 font-bold">
+                      <input type="checkbox" checked={newIsHeadline} onChange={(e) => setNewIsHeadline(e.target.checked)} />
+                      Manşette Göster
+                    </label>
+                    <button type="submit" className="w-full py-3 bg-emerald-600 text-white font-black rounded-xl">
+                      {editingId ? "Kaydet" : "Yayınla"}
+                    </button>
+                  </form>
 
                   <div className="bg-white rounded-2xl border p-6 space-y-3">
-                    <h3 className="font-black uppercase text-sm">Yayındaki Haberler ({articles.length})</h3>
+                    <h3 className="font-black uppercase text-sm">Haberler ({articles.length})</h3>
                     <div className="divide-y">
                       {articles.map(a => (
                         <div key={a.id} className="py-3 flex flex-wrap items-center justify-between gap-4 text-xs">
-                          <div className="min-w-0">
-                            <div className="font-bold truncate">{a.title}</div>
-                            <div className="text-gray-400">{getCatName(a.categoryId)} • {(a.views || 0).toLocaleString("tr-TR")} okunma</div>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button onClick={() => openArticle(a.id)} className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-lg font-bold">Gör</button>
-                            <button onClick={() => startEditArticle(a)} className="px-3 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg font-bold">Düzenle</button>
-                            <button onClick={() => handleDeleteArticle(a.id)} className="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg font-bold">Sil</button>
+                          <div className="font-bold truncate max-w-md">{a.title}</div>
+                          <div className="flex items-center gap-2">
+                            <button onClick={() => startEditArticle(a)} className="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg font-bold">Düzenle</button>
+                            <button onClick={() => handleDeleteArticle(a.id)} className="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg font-bold">Sil</button>
                           </div>
                         </div>
                       ))}
@@ -520,92 +625,55 @@
                 </div>
               )}
 
-              {/* Sekme 2: Kategori Yönetimi */}
               {adminTab === "categories" && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <form onSubmit={handleAddCategory} className="bg-white rounded-2xl border p-6 space-y-4 text-xs h-fit">
-                    <h3 className="font-black uppercase text-sm">Yeni Kategori Ekle</h3>
-                    <input type="text" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="Örn: Otomobil, Eğitim, Yemek..." className="w-full px-3.5 py-2.5 border rounded-xl font-bold" required />
-                    <button type="submit" className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl">Kategoriyi Ekle</button>
+                    <h3 className="font-black uppercase text-sm">Yeni Kategori</h3>
+                    <input type="text" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="Kategori adı..." className="w-full px-3.5 py-2.5 border rounded-xl font-bold" required />
+                    <button type="submit" className="w-full py-3 bg-emerald-600 text-white font-black rounded-xl">Ekle</button>
                   </form>
-                  <div className="bg-white rounded-2xl border p-6 space-y-3 text-xs">
-                    <h3 className="font-black uppercase text-sm">Mevcut Kategoriler ({categories.length})</h3>
-                    <div className="divide-y">
-                      {categories.map(c => (
-                        <div key={c.id} className="py-2.5 flex items-center justify-between">
-                          <span className="font-bold">{c.name}</span>
-                          <button onClick={() => handleDeleteCategory(c.id)} className="px-3 py-1 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg font-bold">Sil</button>
-                        </div>
-                      ))}
-                    </div>
+                  <div className="bg-white rounded-2xl border p-6 space-y-3 text-xs divide-y">
+                    {categories.map(c => (
+                      <div key={c.id} className="py-2.5 flex items-center justify-between">
+                        <span className="font-bold">{c.name}</span>
+                        <button onClick={() => handleDeleteCategory(c.id)} className="px-3 py-1 bg-red-50 text-red-600 rounded-lg font-bold">Sil</button>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
 
-              {/* Sekme 3: Son Dakika Bandı Yönetimi */}
               {adminTab === "breaking" && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <form onSubmit={handleAddBreaking} className="bg-white rounded-2xl border p-6 space-y-4 text-xs h-fit">
-                    <h3 className="font-black uppercase text-sm">Son Dakika Duyurusu Ekle</h3>
-                    <input type="text" value={newBreakingText} onChange={(e) => setNewBreakingText(e.target.value)} placeholder="Örn: SON DAKİKA | Kritik karar açıklandı" className="w-full px-3.5 py-2.5 border rounded-xl font-bold" required />
-                    <button type="submit" className="w-full py-3 text-white font-black rounded-xl" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>Duyuruyu Ekle</button>
+                    <h3 className="font-black uppercase text-sm">Son Dakika Ekle</h3>
+                    <input type="text" value={newBreakingText} onChange={(e) => setNewBreakingText(e.target.value)} placeholder="Duyuru metni..." className="w-full px-3.5 py-2.5 border rounded-xl font-bold" required />
+                    <button type="submit" className="w-full py-3 text-white font-black rounded-xl" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>Ekle</button>
                   </form>
-                  <div className="bg-white rounded-2xl border p-6 space-y-3 text-xs">
-                    <h3 className="font-black uppercase text-sm">Aktif Duyurular ({breakingNews.length})</h3>
-                    <div className="divide-y">
-                      {breakingNews.map(b => (
-                        <div key={b.id} className="py-2.5 flex items-center justify-between gap-3">
-                          <span className="font-bold">{b.text}</span>
-                          <button onClick={() => handleDeleteBreaking(b.id)} className="px-3 py-1 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg font-bold shrink-0">Sil</button>
-                        </div>
-                      ))}
-                    </div>
+                  <div className="bg-white rounded-2xl border p-6 space-y-3 text-xs divide-y">
+                    {breakingNews.map(b => (
+                      <div key={b.id} className="py-2.5 flex items-center justify-between gap-3">
+                        <span className="font-bold">{b.text}</span>
+                        <button onClick={() => handleDeleteBreaking(b.id)} className="px-3 py-1 bg-red-50 text-red-600 rounded-lg font-bold">Sil</button>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
 
-              {/* Sekme 4: Site & Marka Ayarları */}
               {adminTab === "settings" && (
                 <form onSubmit={handleSaveSettings} className="bg-white rounded-2xl border p-6 space-y-4 text-xs max-w-2xl">
-                  <h3 className="font-black uppercase text-sm">Site, Marka & İletişim Ayarları</h3>
+                  <h3 className="font-black uppercase text-sm">Site Ayarları</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block font-bold mb-1">Site Adı</label>
-                      <input type="text" value={siteNameInput} onChange={(e) => setSiteNameInput(e.target.value)} className="w-full px-3 py-2 border rounded-xl font-bold" />
-                    </div>
-                    <div>
-                      <label className="block font-bold mb-1">Logo Kısaltması (Max 3 harf)</label>
-                      <input type="text" maxLength={3} value={logoShortInput} onChange={(e) => setLogoShortInput(e.target.value)} className="w-full px-3 py-2 border rounded-xl font-bold uppercase" />
-                    </div>
+                    <input type="text" value={siteNameInput} onChange={(e) => setSiteNameInput(e.target.value)} placeholder="Site Adı" className="px-3 py-2 border rounded-xl font-bold" />
+                    <input type="text" maxLength={3} value={logoShortInput} onChange={(e) => setLogoShortInput(e.target.value)} placeholder="Logo Kısa" className="px-3 py-2 border rounded-xl font-bold uppercase" />
+                    <input type="text" value={siteDescInput} onChange={(e) => setSiteDescInput(e.target.value)} placeholder="Slogan" className="px-3 py-2 border rounded-xl" />
+                    <input type="color" value={primaryColorInput} onChange={(e) => setPrimaryColorInput(e.target.value)} className="w-12 h-10 rounded border" />
+                    <input type="email" value={contactEmailInput} onChange={(e) => setContactEmailInput(e.target.value)} placeholder="E-posta" className="px-3 py-2 border rounded-xl" />
+                    <input type="text" value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} placeholder="Telefon" className="px-3 py-2 border rounded-xl" />
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block font-bold mb-1">Site Sloganı</label>
-                      <input type="text" value={siteDescInput} onChange={(e) => setSiteDescInput(e.target.value)} className="w-full px-3 py-2 border rounded-xl" />
-                    </div>
-                    <div>
-                      <label className="block font-bold mb-1">Ana Tema Rengi</label>
-                      <div className="flex items-center gap-2">
-                        <input type="color" value={primaryColorInput} onChange={(e) => setPrimaryColorInput(e.target.value)} className="w-10 h-9 rounded cursor-pointer border" />
-                        <span className="font-mono font-bold">{primaryColorInput}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block font-bold mb-1">İletişim E-posta</label>
-                      <input type="email" value={contactEmailInput} onChange={(e) => setContactEmailInput(e.target.value)} className="w-full px-3 py-2 border rounded-xl" />
-                    </div>
-                    <div>
-                      <label className="block font-bold mb-1">Telefon</label>
-                      <input type="text" value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} className="w-full px-3 py-2 border rounded-xl" />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block font-bold mb-1">Adres</label>
-                    <input type="text" value={addressInput} onChange={(e) => setAddressInput(e.target.value)} className="w-full px-3 py-2 border rounded-xl" />
-                  </div>
-                  <button type="submit" className="w-full py-3 bg-gray-950 hover:bg-gray-800 text-white font-black rounded-xl">Tüm Ayarları Kaydet & Yayınla</button>
+                  <input type="text" value={addressInput} onChange={(e) => setAddressInput(e.target.value)} placeholder="Adres" className="w-full px-3 py-2 border rounded-xl" />
+                  <button type="submit" className="w-full py-3 bg-gray-950 text-white font-black rounded-xl">Kaydet</button>
                 </form>
               )}
             </main>
@@ -613,12 +681,11 @@
         );
       }
 
-      // OKUYUCU PORTALI GÖRÜNÜMÜ
       const activeArticle = route.page === "article" ? articles.find(a => a.id === route.param) : null;
       const filteredList = route.page === "category"
         ? published.filter(a => a.categoryId === route.param)
         : route.page === "search"
-        ? published.filter(a => a.title?.toLowerCase().includes(searchQuery.toLowerCase()) || a.summary?.toLowerCase().includes(searchQuery.toLowerCase()))
+        ? published.filter(a => a.title?.toLowerCase().includes(searchQuery.toLowerCase()))
         : published;
 
       return (
@@ -629,18 +696,16 @@
             </div>
           )}
 
-          {/* Üst Bilgi Barı */}
           <div className="bg-gray-950 text-gray-300 text-xs">
             <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
               <span className="font-medium text-white">{formatDateTR(new Date().toISOString(), false)}</span>
-              <button onClick={() => setViewMode("admin")} className="text-white font-bold px-3 py-1 rounded flex items-center gap-1.5 transition hover:opacity-90" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>
+              <button onClick={() => setViewMode("admin")} className="text-white font-bold px-3 py-1 rounded flex items-center gap-1.5" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>
                 <Icon name="shield" className="w-3.5 h-3.5" />
                 <span>Yönetim Paneli</span>
               </button>
             </div>
           </div>
 
-          {/* Header */}
           <header className="bg-white border-b border-gray-200 sticky top-0 z-30">
             <div className="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
               <button onClick={() => setRoute({ page: "home", param: null })} className="flex items-center gap-2.5 text-left">
@@ -665,7 +730,6 @@
               </form>
             </div>
 
-            {/* Kategori Menüsü */}
             <nav className="bg-gray-50 border-t border-gray-200 overflow-x-auto no-scrollbar">
               <div className="max-w-7xl mx-auto px-4 flex items-center gap-1 py-1.5 whitespace-nowrap">
                 <button onClick={() => setRoute({ page: "home", param: null })} className={`px-3 py-1.5 rounded-lg text-xs font-extrabold uppercase ${route.page === "home" ? "text-white" : "text-gray-800 hover:bg-gray-200"}`} style={route.page === "home" ? { backgroundColor: settings.primaryColor || "#dc2626" } : {}}>
@@ -684,7 +748,6 @@
               </div>
             </nav>
 
-            {/* Son Dakika Bandı */}
             {breakingNews.length > 0 && (
               <div className="text-white" style={{ backgroundColor: settings.primaryColor || "#dc2626" }}>
                 <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-3 overflow-x-auto no-scrollbar whitespace-nowrap text-xs font-bold">
@@ -699,33 +762,26 @@
             )}
           </header>
 
-          {/* Ana İçerik */}
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
             {route.page === "article" && activeArticle ? (
               <article className="max-w-3xl mx-auto space-y-5">
                 <button onClick={() => setRoute({ page: "home", param: null })} className="text-xs font-bold text-red-600 hover:underline">← Ana Sayfaya Dön</button>
-                <span className="inline-block ml-3 bg-red-600 text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded">{getCatName(activeArticle.categoryId)}</span>
                 <h1 className="text-2xl sm:text-4xl font-black text-gray-950 leading-tight">{activeArticle.title}</h1>
-                <p className="text-base text-gray-600 font-medium">{activeArticle.summary}</p>
-                <div className="text-xs text-gray-400 border-y py-2.5 flex items-center justify-between">
-                  <span>{formatDateTR(activeArticle.createdAt)}</span>
-                  <span>{(activeArticle.views || 0).toLocaleString("tr-TR")} okunma</span>
-                </div>
+                <p className="text-base text-gray-600">{activeArticle.summary}</p>
                 <SafeImage src={activeArticle.imageUrl} alt={activeArticle.title} className="w-full max-h-[460px] object-cover rounded-2xl border" />
                 <div className="prose max-w-none text-gray-800 leading-relaxed space-y-4 text-base" dangerouslySetInnerHTML={{ __html: activeArticle.content }} />
               </article>
             ) : route.page === "home" ? (
               <div className="space-y-8">
-                {/* Manşet Bölümü */}
                 {activeHeadline && (
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                     <div className="lg:col-span-8 relative rounded-2xl overflow-hidden bg-gray-950 shadow-lg cursor-pointer group" onClick={() => openArticle(activeHeadline.id)}>
                       <div className="relative aspect-[16/10] sm:aspect-[16/9]">
-                        <SafeImage src={activeHeadline.imageUrl} alt={activeHeadline.title} className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition duration-700" />
+                        <SafeImage src={activeHeadline.imageUrl} alt={activeHeadline.title} className="w-full h-full object-cover opacity-95 group-hover:scale-105 transition duration-700" />
                         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
                         <span className="absolute top-4 left-4 bg-red-600 text-white text-xs font-black uppercase px-3 py-1 rounded">{getCatName(activeHeadline.categoryId)}</span>
                         <div className="absolute bottom-0 inset-x-0 p-5 sm:p-8 text-white">
-                          <h1 className="text-xl sm:text-3xl font-black leading-tight group-hover:text-red-400 transition">{activeHeadline.title}</h1>
+                          <h1 className="text-xl sm:text-3xl font-black leading-tight">{activeHeadline.title}</h1>
                           <p className="text-gray-200 text-xs sm:text-sm mt-2 line-clamp-2">{activeHeadline.summary}</p>
                         </div>
                       </div>
@@ -735,7 +791,7 @@
                             key={h.id}
                             onMouseEnter={() => setHeadlineIdx(i)}
                             onClick={() => openArticle(h.id)}
-                            className={`w-8 h-8 rounded-lg text-xs font-black transition ${i === headlineIdx ? "bg-red-600 text-white" : "bg-gray-800 text-gray-300 hover:bg-gray-700"}`}
+                            className={`w-8 h-8 rounded-lg text-xs font-black ${i === headlineIdx ? "bg-red-600 text-white" : "bg-gray-800 text-gray-300"}`}
                           >
                             {i + 1}
                           </button>
@@ -758,17 +814,16 @@
                   </div>
                 )}
 
-                {/* Tüm Haberler */}
                 <section className="space-y-4">
                   <h2 className="text-lg font-black uppercase border-b-2 border-gray-900 pb-2">EN SON HABERLER</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                     {published.map(a => (
                       <article key={a.id} onClick={() => openArticle(a.id)} className="border rounded-2xl overflow-hidden hover:shadow-md transition cursor-pointer group flex flex-col">
-                        <SafeImage src={a.imageUrl} alt={a.title} className="w-full h-44 object-cover group-hover:scale-105 transition duration-500" />
+                        <SafeImage src={a.imageUrl} alt={a.title} className="w-full h-44 object-cover" />
                         <div className="p-4 flex-1 flex flex-col justify-between">
                           <div>
                             <span className="text-[10px] font-extrabold text-red-600 uppercase">{getCatName(a.categoryId)}</span>
-                            <h3 className="font-extrabold text-sm text-gray-900 mt-1 line-clamp-2 group-hover:text-red-600">{a.title}</h3>
+                            <h3 className="font-extrabold text-sm text-gray-900 mt-1 line-clamp-2">{a.title}</h3>
                             <p className="text-xs text-gray-500 mt-1.5 line-clamp-2">{a.summary}</p>
                           </div>
                           <div className="text-[11px] text-gray-400 mt-3 pt-2 border-t flex justify-between">
@@ -787,14 +842,14 @@
                   <h2 className="text-xl font-black uppercase">
                     {route.page === "category" ? getCatName(route.param) : `"${searchQuery}" Arama Sonuçları`}
                   </h2>
-                  <button onClick={() => setRoute({ page: "home", param: null })} className="text-xs font-bold text-gray-500 hover:text-gray-900">← Ana Sayfa</button>
+                  <button onClick={() => setRoute({ page: "home", param: null })} className="text-xs font-bold text-gray-500">← Ana Sayfa</button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {filteredList.map(a => (
-                    <article key={a.id} onClick={() => openArticle(a.id)} className="border rounded-2xl overflow-hidden hover:shadow-md transition cursor-pointer group">
+                    <article key={a.id} onClick={() => openArticle(a.id)} className="border rounded-2xl overflow-hidden hover:shadow-md transition cursor-pointer">
                       <SafeImage src={a.imageUrl} alt={a.title} className="w-full h-44 object-cover" />
                       <div className="p-4">
-                        <h3 className="font-bold text-sm line-clamp-2 group-hover:text-red-600">{a.title}</h3>
+                        <h3 className="font-bold text-sm line-clamp-2">{a.title}</h3>
                         <p className="text-xs text-gray-500 mt-1.5 line-clamp-2">{a.summary}</p>
                       </div>
                     </article>
@@ -804,7 +859,6 @@
             )}
           </main>
 
-          {/* Footer */}
           <footer className="bg-gray-950 text-gray-400 text-xs py-8 mt-10 border-t border-gray-800">
             <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-2">
@@ -823,6 +877,12 @@
     }
 
     const root = ReactDOM.createRoot(document.getElementById("root"));
-    root.render(<App />);
+    document.getElementById("root").dataset.mounted = "1";
+    root.render(
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    );
   </script>
 </body>
+</html>
